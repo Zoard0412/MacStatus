@@ -66,3 +66,7 @@ A build minden alkalommal lefuttatja az önellenőrzést, és hiba esetén leál
 ## Eltávolítás
 
 Kapcsold ki az „Indítás bejelentkezéskor” beállítást, lépj ki, majd töröld a `MacStatus.app`-ot.
+
+## Licenc
+
+[MIT](LICENSE) – szabadon használható, módosítható és terjeszthető.
