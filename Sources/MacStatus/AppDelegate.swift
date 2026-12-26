@@ -72,6 +72,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func applySettings() {
         statusBar?.renderBar(force: true)
+        statusBar?.languageChanged()
+        settingsWindow?.title = Str.settingsTitle
         updateDemand()
         if settings.interval != currentInterval {
             currentInterval = settings.interval
@@ -87,7 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if settingsWindow == nil {
             let host = NSHostingController(rootView: SettingsView(settings: settings))
             let w = NSWindow(contentViewController: host)
-            w.title = "MacStatus beállítások"
+            w.title = Str.settingsTitle
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             w.isReleasedWhenClosed = false
             w.setContentSize(NSSize(width: 560, height: 720))

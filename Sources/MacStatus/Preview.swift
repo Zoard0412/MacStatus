@@ -43,19 +43,30 @@ enum PreviewRenderer {
             host.cacheDisplay(in: host.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(dir)/settings.png"))
         }
-        // Menu rows
-        let rowData = [("Terheltség", "14%"), ("Hőmérséklet (átlag)", "53 °C"), ("Használt", "5,8 GB / 8,0 GB  (72%)")]
-        let box = NSView(frame: NSRect(x: 0, y: 0, width: 330, height: CGFloat(rowData.count) * 20))
+        // Dropdown content
+        var full = s
+        full.fillWidestDetails()
+        let secs = StatusBarController.sections(full, settings: st)
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: InfoRowView.width, height: CGFloat(secs.reduce(0) { $0 + $1.rows.count + 1 }) * 20))
         box.appearance = NSAppearance(named: .aqua)
-        for (i, r) in rowData.enumerated() {
-            let v = InfoRowView(label: r.0, value: r.1)
-            v.frame.origin.y = CGFloat(rowData.count - 1 - i) * 20
-            box.addSubview(v)
+        var y = box.frame.height
+        for sec in secs {
+            y -= 20
+            let title = NSTextField(labelWithString: sec.title)
+            title.font = .boldSystemFont(ofSize: 11)
+            title.frame = NSRect(x: 12, y: y, width: InfoRowView.width - 24, height: 16)
+            box.addSubview(title)
+            for r in sec.rows {
+                y -= 20
+                let v = InfoRowView(label: r.0, value: r.1)
+                v.frame.origin.y = y
+                box.addSubview(v)
+            }
         }
         box.layoutSubtreeIfNeeded()
         if let rep = box.bitmapImageRepForCachingDisplay(in: box.bounds) {
             box.cacheDisplay(in: box.bounds, to: rep)
-            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(dir)/menu-rows.png"))
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(dir)/menu.png"))
         }
     }
 

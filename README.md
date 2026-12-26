@@ -25,6 +25,7 @@ Apple Silicon Mac, macOS 14 vagy újabb. M2 MacBook Airen, macOS 27-en tesztelve
 
 Menüsor › **Beállítások…** (⌘,), vagy indítsd el újra az appot.
 
+- nyelv: magyar, angol, német, francia, spanyol; alapból a rendszer nyelvét követi
 - mely adatok látszanak, milyen sorrendben (húzással) és milyen felirattal
 - kétsoros vagy egysoros elrendezés, a felirat erőssége, árnyék vagy körvonal
 - frissítési idő (1–10 mp), figyelmeztetési határok, °C/°F
@@ -59,6 +60,7 @@ A build minden alkalommal lefuttatja az önellenőrzést, és hiba esetén leál
 | `SystemMonitor.swift` | háttérszálas időzítő; csak azt méri, ami látszik |
 | `BarRenderer.swift` | a menüsor képe, elemenkénti gyorsítótárral |
 | `StatusBarController.swift` | menüsorelem és lenyíló menü |
+| `Strings.swift` | minden szöveg öt nyelven, nyelvválasztás |
 | `SettingsView.swift` | beállítások ablak (SwiftUI) |
 
 ## Eltávolítás

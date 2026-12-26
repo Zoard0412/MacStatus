@@ -27,7 +27,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         item.behavior = []
         if let button = item.button {
             button.imagePosition = .imageOnly
-            button.setAccessibilityLabel("MacStatus rendszerinformációk")
+            button.setAccessibilityLabel(Str.accessibility)
             // No effectiveAppearance KVO: on macOS 27 it flips between the menu bar's appearance and the
             // app's own several times a second, which caused a redraw loop. The appearance is checked on
             // every regular refresh instead (see updateMenuBarDark).
@@ -44,6 +44,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         item.menu = menu
         renderBar(force: true)
     }
+
+    func languageChanged() { item.button?.setAccessibilityLabel(Str.accessibility) }
 
     func update(_ s: Snapshot) {
         snapshot = s
@@ -105,81 +107,81 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     // MARK: - Dropdown menu
 
-    private typealias Section = (title: String, rows: [(String, String)])
+    typealias Section = (title: String, rows: [(String, String)])
 
-    private func sections(_ s: Snapshot) -> [Section] {
+    static func sections(_ s: Snapshot, settings: Settings) -> [Section] {
         let f = settings.fahrenheit, bits = settings.networkBits
         var out: [Section] = []
 
         var cpu: [(String, String)] = [
-            ("Terheltség", Fmt.percent(s.cpuUsage)),
-            ("Felhasználó / rendszer", "\(Fmt.percent(s.cpuUser)) / \(Fmt.percent(s.cpuSystem))"),
-            ("Hőmérséklet (átlag)", Fmt.temp(s.cpuTempAvg, fahrenheit: f)),
-            ("Hőmérséklet (max)", Fmt.temp(s.cpuTempMax, fahrenheit: f)),
+            (Str.load, Fmt.percent(s.cpuUsage)),
+            (Str.userSystem, "\(Fmt.percent(s.cpuUser)) / \(Fmt.percent(s.cpuSystem))"),
+            (Str.tempAverage, Fmt.temp(s.cpuTempAvg, fahrenheit: f)),
+            (Str.tempMax, Fmt.temp(s.cpuTempMax, fahrenheit: f)),
         ]
-        cpu.append(("Átlagterhelés", s.loadAverage.map { [$0.0, $0.1, $0.2].map { Fmt.number($0, decimals: 2) }.joined(separator: "  ") } ?? "–"))
-        cpu.append(("Üzemidő", Fmt.uptime(s.uptime)))
-        out.append(("Processzor", cpu))
+        cpu.append((Str.loadAverage, s.loadAverage.map { [$0.0, $0.1, $0.2].map { Fmt.number($0, decimals: 2) }.joined(separator: "  ") } ?? "–"))
+        cpu.append((Str.uptime, Fmt.uptime(s.uptime)))
+        out.append((Str.processor, cpu))
 
-        out.append(("Grafikus processzor", [
-            ("Terheltség", Fmt.percent(s.gpuUsage)),
-            ("Hőmérséklet", Fmt.temp(s.gpuTemp, fahrenheit: f)),
+        out.append((Str.graphics, [
+            (Str.load, Fmt.percent(s.gpuUsage)),
+            (Str.temperature, Fmt.temp(s.gpuTemp, fahrenheit: f)),
         ]))
 
-        out.append(("Memória", [
-            ("Használt", "\(Fmt.bytes(s.memUsed, binary: true)) / \(Fmt.bytes(s.memTotal, binary: true))  (\(Fmt.percent(s.memUsedPercent)))"),
-            ("Alkalmazások", Fmt.bytes(s.memApp, binary: true)),
-            ("Rögzített / tömörített", "\(Fmt.bytes(s.memWired, binary: true)) / \(Fmt.bytes(s.memCompressed, binary: true))"),
-            ("Memórianyomás", {
+        out.append((Str.memory, [
+            (Str.used, "\(Fmt.bytes(s.memUsed, binary: true)) / \(Fmt.bytes(s.memTotal, binary: true))  (\(Fmt.percent(s.memUsedPercent)))"),
+            (Str.apps, Fmt.bytes(s.memApp, binary: true)),
+            (Str.wiredCompressed, "\(Fmt.bytes(s.memWired, binary: true)) / \(Fmt.bytes(s.memCompressed, binary: true))"),
+            (Str.memoryPressure, {
                 let name: String
-                switch s.memPressureLevel { case 1: name = "Normál"; case 2: name = "Emelkedett"; case 4: name = "Kritikus"; default: name = "–" }
+                switch s.memPressureLevel { case 1: name = Str.pressureNormal; case 2: name = Str.pressureWarning; case 4: name = Str.pressureCritical; default: name = "–" }
                 return s.memPressure.map { "\(name)  (\(Fmt.percent($0)))" } ?? name
             }()),
-            ("Swap", Fmt.bytes(s.swapUsed, binary: true)),
+            (Str.swap, Fmt.bytes(s.swapUsed, binary: true)),
         ]))
 
         var net: [(String, String)] = [
-            ("Letöltés", Fmt.rate(s.netIn, bits: bits)),
-            ("Feltöltés", Fmt.rate(s.netOut, bits: bits)),
+            (Str.download, Fmt.rate(s.netIn, bits: bits)),
+            (Str.upload, Fmt.rate(s.netOut, bits: bits)),
         ]
-        net.append(("Interfész", s.netInterface.map { $0 + (s.netAddress.map { "  \($0)" } ?? "") } ?? "–"))
-        net.append(("Összesen (indítás óta)", "↓ \(Fmt.bytes(s.netTotalIn))  ↑ \(Fmt.bytes(s.netTotalOut))"))
-        out.append(("Hálózat", net))
+        net.append((Str.interface, s.netInterface.map { $0 + (s.netAddress.map { "  \($0)" } ?? "") } ?? "–"))
+        net.append((Str.totalSinceBoot, "↓ \(Fmt.bytes(s.netTotalIn))  ↑ \(Fmt.bytes(s.netTotalOut))"))
+        out.append((Str.network, net))
 
-        out.append(("Háttértár" + (s.diskName.map { " – \($0)" } ?? ""), [
-            ("Foglalt", "\(Fmt.percent(s.diskUsedPercent))  (\(Fmt.bytes(s.diskTotal.flatMap { t in s.diskFree.map { t - min($0, t) } })) / \(Fmt.bytes(s.diskTotal)))"),
-            ("Szabad", Fmt.bytes(s.diskFree)),
-            ("Olvasás", Fmt.rate(s.diskRead, bits: false)),
-            ("Írás", Fmt.rate(s.diskWrite, bits: false)),
-            ("SSD hőmérséklet", Fmt.temp(s.ssdTemp, fahrenheit: f)),
+        out.append((Str.storage + (s.diskName.map { " – \($0)" } ?? ""), [
+            (Str.diskUsed, "\(Fmt.percent(s.diskUsedPercent))  (\(Fmt.bytes(s.diskTotal.flatMap { t in s.diskFree.map { t - min($0, t) } })) / \(Fmt.bytes(s.diskTotal)))"),
+            (Str.diskFree, Fmt.bytes(s.diskFree)),
+            (Str.read, Fmt.rate(s.diskRead, bits: false)),
+            (Str.write, Fmt.rate(s.diskWrite, bits: false)),
+            (Str.ssdTemperature, Fmt.temp(s.ssdTemp, fahrenheit: f)),
         ]))
 
         if let b = s.battery {
             let state: String
             switch b.state {
-            case .discharging: state = "Akkumulátorról"
-            case .charging: state = "Töltődik"
-            case .charged: state = "Feltöltve, hálózatról"
-            case .acNotCharging: state = "Hálózatról, nem tölt"
+            case .discharging: state = Str.onBattery
+            case .charging: state = Str.charging
+            case .charged: state = Str.charged
+            case .acNotCharging: state = Str.notCharging
             }
             let remaining: String
             switch b.state {
             case .discharging: remaining = Fmt.duration(minutes: b.minutesRemaining)
-            case .charging: remaining = Fmt.duration(minutes: b.minutesRemaining) + " (teljes töltésig)"
+            case .charging: remaining = Fmt.duration(minutes: b.minutesRemaining) + " " + Str.untilFull
             default: remaining = "–"
             }
             // Fixed set of rows so the open menu only updates values, never its layout.
             let rows: [(String, String)] = [
-                ("Töltöttség", "\(b.percent)%"),
-                ("Állapot", state),
-                ("Hátralévő idő", remaining),
-                ("Teljesítmény", b.watts.map { Fmt.number(abs($0), decimals: 1) + " W" + ($0 >= 0 ? " (fogyasztás)" : " (töltés)") } ?? "–"),
-                ("Töltő", b.adapterWatts.map { "\($0) W" } ?? "–"),
-                ("Akku állapota", b.healthPercent.map { "\($0)%" } ?? "–"),
-                ("Ciklusszám", b.cycleCount.map { "\($0)" } ?? "–"),
-                ("Akku hőmérséklet", Fmt.temp(b.temperature, fahrenheit: f)),
+                (Str.chargeLevel, "\(b.percent)%"),
+                (Str.state, state),
+                (Str.timeRemaining, remaining),
+                (Str.power, b.watts.map { Fmt.number(abs($0), decimals: 1) + " W" + " " + ($0 >= 0 ? Str.drawing : Str.chargingPower) } ?? "–"),
+                (Str.charger, b.adapterWatts.map { "\($0) W" } ?? "–"),
+                (Str.batteryHealth, b.healthPercent.map { "\($0)%" } ?? "–"),
+                (Str.cycles, b.cycleCount.map { "\($0)" } ?? "–"),
+                (Str.batteryTemperature, Fmt.temp(b.temperature, fahrenheit: f)),
             ]
-            out.append(("Akkumulátor", rows))
+            out.append((Str.battery, rows))
         }
         return out
     }
@@ -201,7 +203,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private func rebuildMenu() {
         menu.removeAllItems()
         rowViews.removeAll()
-        let secs = sections(snapshot)
+        let secs = Self.sections(snapshot, settings: settings)
         menuStructure = secs.flatMap { sec in [sec.title] + sec.rows.map { sec.title + "|" + $0.0 } }
         for (i, sec) in secs.enumerated() {
             if i > 0 { menu.addItem(.separator()) }
@@ -215,14 +217,14 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             }
         }
         menu.addItem(.separator())
-        menu.addItem(makeItem("Tevékenységfigyelő megnyitása", #selector(openActivityMonitor), key: ""))
-        menu.addItem(makeItem("Beállítások…", #selector(openSettings), key: ","))
+        menu.addItem(makeItem(Str.openActivityMonitor, #selector(openActivityMonitor), key: ""))
+        menu.addItem(makeItem(Str.settingsMenu, #selector(openSettings), key: ","))
         menu.addItem(.separator())
-        menu.addItem(makeItem("Kilépés a MacStatusból", #selector(quit), key: "q"))
+        menu.addItem(makeItem(Str.quitApp, #selector(quit), key: "q"))
     }
 
     private func updateMenuValues() {
-        let secs = sections(snapshot)
+        let secs = Self.sections(snapshot, settings: settings)
         let structure = secs.flatMap { sec in [sec.title] + sec.rows.map { sec.title + "|" + $0.0 } }
         // If rows appeared/disappeared (e.g. details arrived), rebuild the menu in place.
         guard structure == menuStructure else { rebuildMenu(); return }
@@ -249,13 +251,17 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
 /// A non-interactive "label ........ value" row inside the dropdown.
 final class InfoRowView: NSView {
+    static let width: CGFloat = 340
     private let labelField: NSTextField
     private let valueField: NSTextField
+
+    /// Width the row needs to show both texts in full.
+    var neededWidth: CGFloat { labelField.intrinsicContentSize.width + valueField.intrinsicContentSize.width + 40 }
 
     init(label: String, value: String) {
         labelField = NSTextField(labelWithString: label)
         valueField = NSTextField(labelWithString: value)
-        super.init(frame: NSRect(x: 0, y: 0, width: 330, height: 20))
+        super.init(frame: NSRect(x: 0, y: 0, width: Self.width, height: 20))
         labelField.font = .menuFont(ofSize: 13)
         labelField.textColor = .labelColor
         valueField.font = .monospacedDigitSystemFont(ofSize: 13, weight: .regular)

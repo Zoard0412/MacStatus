@@ -75,3 +75,20 @@ struct BatteryInfo: Equatable {
     var temperature: Double?
     var adapterWatts: Int?
 }
+
+extension Snapshot {
+    /// Diagnostics: fills the detail fields with long but realistic values, to check that the dropdown fits.
+    mutating func fillWidestDetails() {
+        cpuUsage = 100; cpuUser = 88; cpuSystem = 88; cpuTempAvg = 100; cpuTempMax = 105
+        loadAverage = (18.88, 18.88, 18.88); uptime = 88 * 86400 + 20 * 3600
+        gpuUsage = 100; gpuTemp = 100
+        memTotal = 64 << 30; memUsed = 48 << 30; memApp = 28 << 30; memWired = 18 << 30; memCompressed = 18 << 30
+        memPressure = 88; memPressureLevel = 2; swapUsed = 18 << 30
+        netIn = 888e6; netOut = 888e6; netTotalIn = 88_800_000_000; netTotalOut = 88_800_000_000
+        netInterface = "en10"; netAddress = "192.168.188.188"
+        diskName = "Macintosh HD"; diskTotal = 994_000_000_000; diskFree = 88_800_000_000
+        diskRead = 888e6; diskWrite = 888e6; ssdTemp = 58
+        battery = BatteryInfo(percent: 88, state: .acNotCharging, minutesRemaining: 1188, watts: 88.8, cycleCount: 1888,
+                              healthPercent: 88, temperature: 38, adapterWatts: 140)
+    }
+}

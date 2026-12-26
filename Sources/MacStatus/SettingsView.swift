@@ -31,8 +31,15 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Általános") {
-                Toggle("Indítás bejelentkezéskor", isOn: Binding(
+            Section(Str.general) {
+                Picker(selection: $settings.language) {
+                    Text(Language.system.title).tag(Language.system)
+                    Divider()
+                    ForEach(Language.allCases.filter { $0 != .system }) { Text($0.title).tag($0) }
+                } label: {
+                    Label(Str.language, systemImage: "globe").labelStyle(.titleAndIcon)
+                }
+                Toggle(Str.launchAtLogin, isOn: Binding(
                     get: { loginStatus == .enabled || loginStatus == .requiresApproval },
                     set: { on in
                         settings.loginItemPending = false   // an explicit choice wins over the first-launch default
@@ -41,58 +48,58 @@ struct SettingsView: View {
                     }))
                 if loginStatus == .requiresApproval {
                     HStack {
-                        Text("Engedélyezni kell a Rendszerbeállítások › Általános › Bejelentkezési elemek alatt.")
+                        Text(Str.loginApproval)
                             .font(.caption).foregroundStyle(.orange)
                         Spacer()
-                        Button("Megnyitás") { SMAppService.openSystemSettingsLoginItems() }
+                        Button(Str.open) { SMAppService.openSystemSettingsLoginItems() }
                     }
                 }
                 if let loginError {
                     Text(loginError).font(.caption).foregroundStyle(.red)
                 }
-                Picker("Frissítés", selection: $settings.interval) {
-                    ForEach(intervals, id: \.self) { Text("\(Int($0)) másodpercenként").tag($0) }
+                Picker(Str.refresh, selection: $settings.interval) {
+                    ForEach(intervals, id: \.self) { Text(Str.every(Int($0))).tag($0) }
                 }
             }
 
-            Section("Megjelenés") {
-                Picker("Elrendezés", selection: $settings.layout) {
+            Section(Str.appearance) {
+                Picker(Str.layout, selection: $settings.layout) {
                     ForEach(BarLayout.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                LabeledContent("Felirat erőssége") {
+                LabeledContent(Str.labelStrength) {
                     Slider(value: $settings.labelStrength, in: 0...1, step: 0.25) {
                         EmptyView()
                     } minimumValueLabel: {
-                        Text("Halvány").font(.caption)
+                        Text(Str.faint).font(.caption)
                     } maximumValueLabel: {
-                        Text("Erős").font(.caption)
+                        Text(Str.strong).font(.caption)
                     }
                     .frame(maxWidth: 260)
-                    .help("A feliratok (CPU, RAM…) vastagsága és kontrasztja a menüsorban. A középső állás az alapértelmezett.")
+                    .help(Str.labelStrengthHelp)
                 }
-                Picker("Olvashatóság", selection: $settings.contrast) {
+                Picker(Str.legibility, selection: $settings.contrast) {
                     ForEach(ContrastStyle.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .help("Ellentétes világosságú árnyék vagy körvonal a szöveg körül, hogy mintás háttér előtt is olvasható legyen.")
-                Toggle("Hőmérséklet Fahrenheitben", isOn: $settings.fahrenheit)
+                .help(Str.legibilityHelp)
+                Toggle(Str.fahrenheit, isOn: $settings.fahrenheit)
             }
 
             Section {
-                Toggle("Színes figyelmeztetés magas értékeknél", isOn: $settings.colorWarnings)
+                Toggle(Str.colorWarnings, isOn: $settings.colorWarnings)
                 if settings.colorWarnings {
-                    LabeledContent("Terheltség határ") {
+                    LabeledContent(Str.loadLimit) {
                         Stepper("\(Int(settings.usageWarn))%", value: $settings.usageWarn, in: 50...95, step: 5)
                     }
-                    LabeledContent("Hőmérséklet határ") {
+                    LabeledContent(Str.tempLimit) {
                         Stepper(Fmt.temp(settings.tempWarn, fahrenheit: settings.fahrenheit), value: $settings.tempWarn, in: 50...105, step: 5)
                     }
                 }
             } header: {
-                Text("Figyelmeztetések")
+                Text(Str.warnings)
             } footer: {
-                Text("A határ felett narancssárga, jóval felette piros lesz az érték a menüsorban.")
+                Text(Str.warningsNote)
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -106,21 +113,21 @@ struct SettingsView: View {
                         }
                         .onDrop(of: [.text], delegate: ReorderDropDelegate(target: m.kind, metrics: $settings.metrics, dragging: $dragging))
                         .contextMenu {
-                            Button("Előre a sor elejére") { moveTo(m.kind, 0) }
-                            Button("Egyet előre") { move(m.kind, by: -1) }
-                            Button("Egyet hátra") { move(m.kind, by: 1) }
-                            Button("A sor végére") { moveTo(m.kind, settings.metrics.count - 1) }
+                            Button(Str.moveFirst) { moveTo(m.kind, 0) }
+                            Button(Str.moveBack) { move(m.kind, by: -1) }
+                            Button(Str.moveForward) { move(m.kind, by: 1) }
+                            Button(Str.moveLast) { moveTo(m.kind, settings.metrics.count - 1) }
                         }
                 }
             } header: {
                 HStack {
-                    Text("Menüsor elemei")
+                    Text(Str.items)
                     Spacer()
-                    Button("Alapértelmezett") { settings.resetMetrics() }
+                    Button(Str.defaults) { settings.resetMetrics() }
                         .buttonStyle(.link).font(.caption)
                 }
             } footer: {
-                Text("A sorrendet a sorok megfogásával és húzásával állíthatod (vagy jobb klikk). A felirat a kétsoros nézetben az érték fölött jelenik meg. Kattints a menüsorra a részletes adatokért.")
+                Text(Str.itemsNote)
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -129,11 +136,12 @@ struct SettingsView: View {
                     Text("MacStatus \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("Kilépés") { NSApp.terminate(nil) }
+                    Button(Str.quit) { NSApp.terminate(nil) }
                 }
             }
         }
         .formStyle(.grouped)
+        .id(settings.language)   // rebuild every row in the new language
         .frame(minWidth: 520, idealWidth: 540, minHeight: 560, idealHeight: 720)
         .onAppear { loginStatus = LoginItem.status }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -194,7 +202,7 @@ private struct MetricRow: View {
                 .contentShape(Rectangle())
                 .onHover { hoveringGrip = $0 }
                 .modifier(GrabCursor())
-                .help("Fogd meg és húzd a kívánt helyre")
+                .help(Str.dragHelp)
             Toggle("", isOn: $config.enabled).labelsHidden()
             Image(systemName: config.kind.symbol)
                 .frame(width: 20)
@@ -212,28 +220,28 @@ private struct MetricRow: View {
                 }
                 if let networkBits {
                     // Unit for network speed (menu bar and dropdown).
-                    Picker("Mértékegység", selection: networkBits) {
-                        Text("Bájt (MB/s)").tag(false)
-                        Text("Bit (Mb/s)").tag(true)
+                    Picker(Str.unit, selection: networkBits) {
+                        Text(Str.unitBytes).tag(false)
+                        Text(Str.unitBits).tag(true)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .controlSize(.small)
                     .fixedSize()
-                    .help("Hálózati sebesség bájtban (MB/s) vagy bitben (Mb/s)")
+                    .help(Str.unitHelp)
                 }
             }
             Spacer()
             TextField("", text: Binding(
-                get: { config.label },
-                set: { config.label = String($0.uppercased().prefix(6)) }),
+                get: { config.shownLabel },
+                set: { config.shownLabel = String($0.uppercased().prefix(6)) }),
                 prompt: Text(config.kind.defaultLabel))
                 .labelsHidden()
                 .multilineTextAlignment(.center)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 64)
                 .disabled(!config.enabled)
-                .help("Felirat a menüsorban (max. 6 karakter)")
+                .help(Str.labelHelp)
         }
         .padding(.vertical, 2)
     }

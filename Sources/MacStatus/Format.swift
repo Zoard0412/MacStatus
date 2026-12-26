@@ -62,8 +62,6 @@ enum Fmt {
     static func uptime(_ t: TimeInterval?) -> String {
         guard let t else { return "–" }
         let mins = Int(t / 60), days = mins / 1440, hours = (mins % 1440) / 60, m = mins % 60
-        if days > 0 { return "\(days) nap \(hours) óra" }
-        if hours > 0 { return "\(hours) óra \(m) perc" }
-        return "\(m) perc"
+        return Str.uptime(days: days, hours: hours, minutes: m)
     }
 }

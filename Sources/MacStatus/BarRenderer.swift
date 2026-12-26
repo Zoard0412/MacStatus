@@ -45,7 +45,7 @@ enum BarRenderer {
     }
 
     private static func cell(for cfg: MetricConfig, _ s: Snapshot, _ st: Settings) -> BarCell? {
-        let label = cfg.label.isEmpty ? cfg.kind.defaultLabel : cfg.label
+        let label = cfg.label.isEmpty ? cfg.kind.defaultLabel : cfg.shownLabel
         func one(_ v: String, _ t: String, _ l: BarCell.Level = .normal) -> BarCell {
             BarCell(label: label, lines: [.init(value: v, template: t, level: l)])
         }
